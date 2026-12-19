@@ -17,11 +17,11 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -69,8 +69,10 @@ jobs:
       - name: Package as ZIP
         id: package
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          $tag     = "${{ inputs.tag }}"
+          $tag     = $env:RELEASE_TAG
           $dirName = "ChatNest-$tag-win-x64"
           $stageDir = Join-Path "stage" $dirName
 
@@ -92,11 +94,14 @@ jobs:
       - name: Create / overwrite GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TITLE: ${{ steps.notes.outputs.title }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
         shell: pwsh
         run: |
-          $tag     = "${{ inputs.tag }}"
-          $title   = "${{ steps.notes.outputs.title }}"
-          $zipPath = "${{ steps.package.outputs.zip_path }}"
+          $tag     = $env:RELEASE_TAG
+          $title   = $env:RELEASE_TITLE
+          $zipPath = $env:ZIP_PATH
 
           # Delete existing release (ignore error if none exists)
           gh release delete $tag --yes 2>&1 | Out-Null
